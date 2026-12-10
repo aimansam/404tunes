@@ -134,11 +134,7 @@ class NowPlayingPage extends StatelessWidget {
                           SeekBar(app: app),
                           TransportControls(app: app),
                           const SizedBox(height: 8),
-                          Row(children: [
-                            const Icon(Icons.volume_down),
-                            Expanded(child: Slider(value: c.volume, onChanged: c.setVolume)),
-                            const Icon(Icons.volume_up),
-                          ]),
+                          VolumeSlider(level: c.volumeLevel, onChanged: c.setVolumeLevel),
                         ]),
                       ),
                     ),
@@ -197,6 +193,10 @@ class MiniPlayer extends StatelessWidget {
                         : IconButton(icon: Icon(c.playing ? Icons.pause : Icons.play_arrow), onPressed: c.togglePlay),
                     IconButton(icon: const Icon(Icons.skip_next), onPressed: c.next),
                   ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: SizedBox(height: 32, child: VolumeSlider(level: c.volumeLevel, onChanged: c.setVolumeLevel)),
                 ),
               ]),
             ),

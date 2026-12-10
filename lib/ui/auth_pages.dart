@@ -29,22 +29,22 @@ class SetupAdminPage extends StatefulWidget {
 
 class _SetupAdminPageState extends State<SetupAdminPage> {
   final _name = TextEditingController();
-  final _secret = TextEditingController();
-  final _confirm = TextEditingController();
   String? _error;
   bool _busy = false;
 
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
   Future<void> _submit() async {
-    if (_secret.text != _confirm.text) {
-      setState(() => _error = "The PINs / passwords don't match");
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await widget.app.createAdmin(_name.text, _secret.text);
+      await widget.app.createAdmin(_name.text);
     } on ProfileException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -64,18 +64,11 @@ class _SetupAdminPageState extends State<SetupAdminPage> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Admin name', border: OutlineInputBorder())),
-          const SizedBox(height: 12),
           TextField(
-              controller: _secret,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'PIN or password (4+ characters)', border: OutlineInputBorder())),
-          const SizedBox(height: 12),
-          TextField(
-              controller: _confirm,
-              obscureText: true,
+              controller: _name,
+              autofocus: true,
               onSubmitted: (_) => _submit(),
-              decoration: const InputDecoration(labelText: 'Repeat PIN or password', border: OutlineInputBorder())),
+              decoration: const InputDecoration(labelText: 'Admin name', border: OutlineInputBorder())),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -91,16 +84,10 @@ class _SetupAdminPageState extends State<SetupAdminPage> {
       );
 }
 
-/// Who is listening? Pick a profile, then enter its PIN / password.
+/// Who is listening? Tap a profile.
 class ProfilePickerPage extends StatelessWidget {
   const ProfilePickerPage({super.key, required this.app});
   final AppState app;
-
-  // The dialog signs in by itself when the PIN is right.
-  Future<void> _signIn(BuildContext context, Profile p) => showDialog<void>(
-        context: context,
-        builder: (_) => _PinDialog(app: app, profile: p),
-      );
 
   @override
   Widget build(BuildContext context) => _Centered(
@@ -111,7 +98,7 @@ class ProfilePickerPage extends StatelessWidget {
             for (final p in app.allProfiles)
               InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => _signIn(context, p),
+                onTap: () => app.signIn(p),
                 child: SizedBox(
                   width: 110,
                   child: Column(children: [
@@ -127,63 +114,5 @@ class ProfilePickerPage extends StatelessWidget {
               ),
           ]),
         ]),
-      );
-}
-
-class _PinDialog extends StatefulWidget {
-  const _PinDialog({required this.app, required this.profile});
-  final AppState app;
-  final Profile profile;
-  @override
-  State<_PinDialog> createState() => _PinDialogState();
-}
-
-class _PinDialogState extends State<_PinDialog> {
-  final _c = TextEditingController();
-  final _focus = FocusNode();
-  String? _error;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _c.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  Future<void> _go() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final ok = await widget.app.login(widget.profile, _c.text);
-    if (!mounted) return;
-    if (ok) {
-      Navigator.pop(context);
-    } else {
-      setState(() {
-        _busy = false;
-        _error = 'Wrong PIN or password';
-        _c.clear();
-      });
-      _focus.requestFocus();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: Text(widget.profile.name),
-        content: TextField(
-          controller: _c,
-          focusNode: _focus,
-          autofocus: true,
-          obscureText: true,
-          onSubmitted: (_) => _go(),
-          decoration: InputDecoration(labelText: 'PIN or password', errorText: _error),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: _busy ? null : _go, child: const Text('Sign in')),
-        ],
       );
 }

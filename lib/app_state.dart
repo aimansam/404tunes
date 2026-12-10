@@ -55,19 +55,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> createAdmin(String name, String secret) async {
-    final p = await profiles.createFirstAdmin(name, secret);
-    await _signIn(p);
+  Future<void> createAdmin(String name) async {
+    final p = await profiles.createFirstAdmin(name);
+    await signIn(p);
   }
 
-  /// Returns false when the PIN / password is wrong.
-  Future<bool> login(Profile p, String secret) async {
-    if (!await profiles.verify(p.id, secret)) return false;
-    await _signIn(p);
-    return true;
-  }
-
-  Future<void> _signIn(Profile p) async {
+  Future<void> signIn(Profile p) async {
     me = p;
     await settings.setLastProfileId(p.id);
     await player.attachProfile(p.id);
@@ -81,8 +74,8 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- admin ----
-  Future<void> addProfile(String name, String secret) async {
-    await profiles.create(name, secret);
+  Future<void> addProfile(String name) async {
+    await profiles.create(name);
     await _refresh();
   }
 
@@ -90,9 +83,6 @@ class AppState extends ChangeNotifier {
     await profiles.delete(p.id, actingAdminId: me!.id);
     await _refresh();
   }
-
-  Future<void> resetSecret(Profile p, String secret) =>
-      profiles.setSecret(p.id, secret);
 
   Future<void> renameProfile(Profile p, String name) async {
     await profiles.rename(p.id, name);

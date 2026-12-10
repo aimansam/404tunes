@@ -151,7 +151,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ListTile(
             leading: const Icon(Icons.admin_panel_settings_outlined),
             title: const Text('Manage profiles'),
-            subtitle: const Text('Add, rename, reset PIN, delete'),
+            subtitle: const Text('Add, rename, delete'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminPage(app: app))),
           ),
@@ -215,7 +215,7 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: EdgeInsets.all(16),
           child: Text(
             'Playing YouTube audio outside YouTube\'s own player goes against YouTube\'s terms. Use at your own risk. '
-            'Profiles keep playlists apart on this device; they are a lock, not encryption.',
+            'Profiles keep playlists apart on this device; they are not protected by a PIN.',
             style: TextStyle(fontSize: 12),
           ),
         ),
@@ -234,7 +234,7 @@ class _Section extends StatelessWidget {
       );
 }
 
-/// Admin only: add, rename, reset and delete profiles.
+/// Admin only: add, rename and delete profiles.
 class AdminPage extends StatefulWidget {
   const AdminPage({super.key, required this.app});
   final AppState app;
@@ -255,11 +255,9 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Future<void> _add() async {
-    final name = await askText(context, title: 'New profile', label: 'Name', ok: 'Next');
+    final name = await askText(context, title: 'New profile', label: 'Name', ok: 'Create');
     if (name == null || name.trim().isEmpty || !mounted) return;
-    final pin = await askText(context, title: 'PIN or password for $name', label: '4+ characters', obscure: true, ok: 'Create');
-    if (pin == null || !mounted) return;
-    await _guard(() => app.addProfile(name, pin));
+    await _guard(() => app.addProfile(name));
   }
 
   @override
@@ -277,12 +275,6 @@ class _AdminPageState extends State<AdminPage> {
                   if (a == 'rename') {
                     final n = await askText(context, title: 'Rename', label: 'Name', initial: p.name);
                     if (n != null) await _guard(() => app.renameProfile(p, n));
-                  } else if (a == 'reset') {
-                    final pin = await askText(context, title: 'New PIN for ${p.name}', label: '4+ characters', obscure: true, ok: 'Save');
-                    if (pin != null) {
-                      await _guard(() => app.resetSecret(p, pin));
-                      if (context.mounted) showSnack(context, 'PIN changed');
-                    }
                   } else if (a == 'delete') {
                     if (!context.mounted) return;
                     if (await confirm(context, 'Delete ${p.name}?', 'Their playlists and saved queue are removed too.')) {
@@ -292,7 +284,6 @@ class _AdminPageState extends State<AdminPage> {
                 },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                  const PopupMenuItem(value: 'reset', child: Text('Reset PIN / password')),
                   if (p.id != app.me!.id) const PopupMenuItem(value: 'delete', child: Text('Delete')),
                 ],
               ),

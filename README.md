@@ -35,9 +35,10 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 ## Features
 
 - **Search** songs and playlists, then play, seek, shuffle and repeat
+- **Volume** slider in the app, with fine control at the quiet end
 - **Queue** you can reorder, with *play next* and *add to queue*; it is saved and restored
 - **Playlists** per profile: build your own from search, or save a YouTube playlist
-- **Profiles** on one device: the first launch creates the **admin**, who adds other people, each with their own PIN, playlists and queue
+- **Profiles** on one device: the first launch creates the **admin**, who adds other people, each with their own playlists and queue (no PIN or password)
 - **Offline cache** (optional, size limit, least-recently-used cleanup): cached songs play without internet
 - **Android**: media notification, lock-screen and headset controls, background playback
 - **Discord Rich Presence** on desktop (off by default): "Listening to 404 Tunes" with the song, artist, cover and a progress bar
@@ -60,13 +61,13 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 > **YouTube's terms:** playing YouTube audio outside YouTube's own player goes against its terms of service. This is a personal-use
 > tool, and it can't be published on Google Play for that reason, so Android is a sideloaded APK.
 >
-> **Profiles are a lock, not encryption.** They keep people's playlists apart on one device. The database file is not encrypted.
+> **Profiles are not protected.** They keep people's playlists apart on one device, but anyone using it can open any profile.
 
 ## Using it
 
-1. First launch: choose an admin name and a PIN or password (4+ characters). There are no default credentials.
+1. First launch: choose an admin name.
 2. **Search** songs or playlists and tap a song to play (playback continues through the results). The "…" menu adds to the queue or a playlist.
-3. **Settings → Manage profiles** (admin) to add people. Each profile signs in with its own PIN.
+3. **Settings → Manage profiles** (admin) to add people. Tap a name to use that profile.
 4. **Settings → Offline cache** to keep played songs on the device.
 
 ### "Confirm you're not a bot"

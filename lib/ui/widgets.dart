@@ -143,7 +143,7 @@ Future<void> addToPlaylistDialog(BuildContext context, AppState app, List<Track>
 }
 
 Future<String?> askText(BuildContext context,
-    {required String title, required String label, String initial = '', bool obscure = false, String ok = 'OK'}) {
+    {required String title, required String label, String initial = '', String ok = 'OK'}) {
   final c = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -152,7 +152,6 @@ Future<String?> askText(BuildContext context,
       content: TextField(
         controller: c,
         autofocus: true,
-        obscureText: obscure,
         decoration: InputDecoration(labelText: label),
         onSubmitted: (v) => Navigator.pop(ctx, v),
       ),
@@ -198,4 +197,21 @@ class ErrorNote extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// Speaker icon, slider and percentage. [level] is the slider position, 0 to 1.
+class VolumeSlider extends StatelessWidget {
+  const VolumeSlider({super.key, required this.level, required this.onChanged});
+  final double level;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = (level * 100).round();
+    return Row(children: [
+      Icon(percent == 0 ? Icons.volume_off : percent < 50 ? Icons.volume_down : Icons.volume_up, size: 20),
+      Expanded(child: Slider(value: level.clamp(0.0, 1.0), onChanged: onChanged, semanticFormatterCallback: (v) => '${(v * 100).round()}% volume')),
+      SizedBox(width: 40, child: Text('$percent%', textAlign: TextAlign.end, style: Theme.of(context).textTheme.bodySmall)),
+    ]);
+  }
 }

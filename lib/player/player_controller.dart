@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
@@ -45,7 +46,17 @@ class PlayerController extends ChangeNotifier {
 
   bool loading = false;
   String? error;
+  /// The player's gain, 0 to 1.
   double volume = 1.0;
+
+  /// Where the volume slider sits, 0 to 1. Hearing is roughly logarithmic, so the gain is the square of this:
+  /// that leaves real room for adjustment at the quiet end, and half-way sounds about half as loud.
+  double get volumeLevel => sqrt(volume);
+  Future<void> setVolumeLevel(double level) => setVolume(gainForLevel(level));
+  static double gainForLevel(double level) {
+    final l = level.clamp(0.0, 1.0);
+    return l * l;
+  }
 
   Track? get current => queue.current?.track;
   bool get playing => player.playing;

@@ -1,7 +1,5 @@
-import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
 import 'package:sqflite/sqflite.dart';
 
 class Profile {
@@ -18,15 +16,15 @@ class ProfileException implements Exception {
   String toString() => message;
 }
 
-/// Local profiles with a PIN / password. This separates people's playlists and queues on one device;
-/// it is a lock, not encryption (the database file itself is not encrypted).
+/// Local profiles. They separate people's playlists and queues on one device; there is no sign-in secret.
+///
+/// Older versions protected each profile with a PIN. The `salt`, `hash` and `iterations` columns are still in
+/// the table (SQLite can't drop a NOT NULL column without rebuilding the table, which would cascade-delete
+/// every playlist) but are no longer used: new profiles get a zero byte and old values are ignored.
 class ProfilesRepo {
-  ProfilesRepo(this.db, {this.iterations = 50000});
+  ProfilesRepo(this.db);
 
   final Database db;
-  final int iterations;
-
-  static const minSecretLength = 4;
 
   Profile _from(Map<String, Object?> r) => Profile(
       id: r['id'] as int,
@@ -49,45 +47,19 @@ class ProfilesRepo {
     return r.isEmpty ? null : _from(r.first);
   }
 
-  Future<Uint8List> _derive(String secret, List<int> salt, int iters) async {
-    final key = await Pbkdf2(
-            macAlgorithm: Hmac.sha256(), iterations: iters, bits: 256)
-        .deriveKeyFromPassword(password: secret, nonce: salt);
-    return Uint8List.fromList(await key.extractBytes());
-  }
-
-  static bool _constantTimeEquals(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    var diff = 0;
-    for (var i = 0; i < a.length; i++) {
-      diff |= a[i] ^ b[i];
-    }
-    return diff == 0;
-  }
-
   void _checkName(String name) {
     if (name.trim().isEmpty) throw ProfileException('Enter a name');
   }
 
-  void _checkSecret(String secret) {
-    if (secret.length < minSecretLength) {
-      throw ProfileException('PIN / password must be at least $minSecretLength characters');
-    }
-  }
-
-  Future<Profile> create(String name, String secret, {bool isAdmin = false}) async {
+  Future<Profile> create(String name, {bool isAdmin = false}) async {
     name = name.trim();
     _checkName(name);
-    _checkSecret(secret);
-    final rnd = Random.secure();
-    final salt = Uint8List.fromList(List.generate(16, (_) => rnd.nextInt(256)));
-    final hash = await _derive(secret, salt, iterations);
     try {
       final id = await db.insert('profiles', {
         'name': name,
-        'salt': salt,
-        'hash': hash,
-        'iterations': iterations,
+        'salt': Uint8List(1), // unused, see the class comment
+        'hash': Uint8List(1),
+        'iterations': 0,
         'is_admin': isAdmin ? 1 : 0,
         'created_at': DateTime.now().millisecondsSinceEpoch,
       });
@@ -101,28 +73,9 @@ class ProfilesRepo {
   }
 
   /// The very first profile on a fresh install is the admin. Refused once any profile exists.
-  Future<Profile> createFirstAdmin(String name, String secret) async {
+  Future<Profile> createFirstAdmin(String name) async {
     if (!await needsSetup()) throw ProfileException('Setup is already done');
-    return create(name, secret, isAdmin: true);
-  }
-
-  Future<bool> verify(int id, String secret) async {
-    final r = await db.query('profiles', where: 'id = ?', whereArgs: [id]);
-    if (r.isEmpty) return false;
-    final row = r.first;
-    final hash = await _derive(
-        secret, row['salt'] as List<int>, row['iterations'] as int);
-    return _constantTimeEquals(hash, row['hash'] as List<int>);
-  }
-
-  Future<void> setSecret(int id, String secret) async {
-    _checkSecret(secret);
-    final rnd = Random.secure();
-    final salt = Uint8List.fromList(List.generate(16, (_) => rnd.nextInt(256)));
-    final hash = await _derive(secret, salt, iterations);
-    await db.update(
-        'profiles', {'salt': salt, 'hash': hash, 'iterations': iterations},
-        where: 'id = ?', whereArgs: [id]);
+    return create(name, isAdmin: true);
   }
 
   Future<void> rename(int id, String name) async {
