@@ -27,10 +27,13 @@ class QueuePage extends StatelessWidget {
                 ),
                 Flexible(
                   flex: 2,
-                  child: TextButton.icon(
-                    onPressed: () => addToPlaylistDialog(context, app, items.map((e) => e.track).toList()),
-                    icon: const Icon(Icons.playlist_add),
-                    label: const Text('Save as playlist', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => addToPlaylistDialog(context, app, items.map((e) => e.track).toList()),
+                      icon: const Icon(Icons.playlist_add),
+                      label: const Text('Save as playlist', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
                   ),
                 ),
                 PopupMenuButton<VoidCallback>(

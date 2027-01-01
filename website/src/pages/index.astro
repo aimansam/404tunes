@@ -1,0 +1,221 @@
+---
+import { Image } from 'astro:assets';
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/global.css';
+import { downloads, repo } from '../downloads';
+import { Infinity as Endless, RadioTower, ListMusic, HardDriveDownload, MoonStar, RefreshCw, Download } from '@lucide/astro';
+import phoneNow from '../assets/shots/phone-now-playing.png';
+import phoneQueue from '../assets/shots/phone-queue.png';
+import deskSearch from '../assets/shots/desktop-search.png';
+import deskNow from '../assets/shots/desktop-now-playing.png';
+import deskQueue from '../assets/shots/desktop-queue.png';
+import deskPlaylist from '../assets/shots/desktop-playlist.png';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const covers = Object.values(import.meta.glob<{ default: ImageMetadata }>('../assets/covers/*.webp', { eager: true })).map((m) => m.default);
+const title = '404 Tunes: endless music for Android and desktop';
+const description = 'A free music player for Android, Windows, macOS and Linux. Search a song, press play, and similar songs keep coming. No account, no ads.';
+
+const features = [
+  { icon: Endless, name: 'Autoplay', text: 'When two songs are left, up to 25 similar ones join the queue. Ones you’ve just heard are skipped.' },
+  { icon: RadioTower, name: 'Start radio', text: 'Turn any song into a station. If it’s already playing, it carries on without a break.' },
+  { icon: ListMusic, name: 'Playlists', text: 'Build your own, save the whole queue, or import a playlist you found in search.' },
+  { icon: HardDriveDownload, name: 'Offline cache', text: 'Switch it on and songs you’ve played stay on your device, up to a size you choose.' },
+  { icon: MoonStar, name: 'Screen off', text: 'On Android, music keeps playing with lock-screen, headset and notification controls.' },
+  { icon: RefreshCw, name: 'Updates inside the app', text: 'On Android and Windows, new versions download and install without a trip back here.' },
+];
+
+const screens = [
+  { name: 'Search', img: deskSearch, alt: 'Search results for “late night drive” with the player bar below' },
+  { name: 'Now playing', img: deskNow, alt: 'The Now playing screen with cover art, seek bar and volume' },
+  { name: 'Queue', img: deskQueue, alt: 'The queue, with songs added by autoplay marked “Suggested”' },
+  { name: 'Playlist', img: deskPlaylist, alt: 'A playlist with Play, Shuffle and Add to queue buttons' },
+];
+
+const faq = [
+  { q: 'Is it really free?', a: 'Yes. There are no ads, no account and nothing to pay for.' },
+  { q: 'Where does the music come from?', a: 'From YouTube, through a tool called yt-dlp that runs inside the app. There’s no 404 Tunes server in between, so your searches and playlists stay on your device and YouTube.' },
+  { q: 'It says “confirm you’re not a bot”. What now?', a: 'YouTube asks this now and then. The app first tries other ways to get the song, which can take 15 seconds or more. If the message stays, add a cookies file in Settings. The README on GitHub shows how to export one.' },
+  { q: 'Why isn’t it on Google Play?', a: 'Playing YouTube audio outside YouTube’s own player goes against YouTube’s terms, so Google Play wouldn’t accept it. You install the APK yourself instead.' },
+  { q: 'Is there an iPhone version?', a: 'No. It runs on Android, Windows, macOS and Linux.' },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="tunes">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0b0a10" />
+    <link rel="icon" type="image/png" href={`${base}/favicon.png`} />
+    <link rel="canonical" href={new URL(`${base}/`, Astro.site)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(`${base}/`, Astro.site)} />
+    <meta property="og:image" content={new URL(`${base}/og.png`, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="overflow-x-hidden bg-base-100 text-base-content antialiased">
+    <a href="#main" class="btn btn-primary fixed left-4 top-4 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
+
+    <header class="sticky top-0 z-40 border-b border-base-300 bg-base-100/95">
+      <nav class="navbar mx-auto max-w-6xl px-4" aria-label="Main">
+        <a href="#main" class="mr-auto flex items-center gap-3 font-semibold">
+          <img src={`${base}/logo.png`} width="36" height="36" alt="" class="rounded-lg" />404 Tunes
+        </a>
+        <ul class="menu menu-horizontal hidden px-2 sm:flex">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#screens">Screens</a></li>
+          <li><a href="#faq">Questions</a></li>
+          <li><a href={repo}>GitHub</a></li>
+        </ul>
+        <a href="#download" class="btn btn-sm btn-outline ml-2">Download</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 md:grid-cols-[1.25fr_1fr] md:pt-20">
+        <div>
+          <h1 class="wide text-[clamp(2.6rem,10.5vw,5.4rem)]">
+            <span class="slice" data-t="Silence"><span>Silence</span></span><br />not found.
+          </h1>
+          <p class="mt-6 max-w-md text-pretty text-lg text-base-content/80">
+            Search a song and press play. 404 Tunes keeps finding similar ones, so the music doesn’t stop. No account, no ads.
+          </p>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a id="get" href="#download" class="btn btn-primary btn-lg"><Download size={20} aria-hidden="true" /><span>Download</span></a>
+            <a id="others" href="#download" class="link px-2 py-3 font-semibold" hidden>Other systems</a>
+          </div>
+          <p id="get-note" class="mt-4 text-sm text-base-content/70">Free for Android, Windows, macOS and Linux.</p>
+        </div>
+        <div class="phone mx-auto w-full max-w-[19rem]">
+          <Image src={phoneNow} widths={[304, 608]} sizes="304px" alt="404 Tunes on a phone, playing a song" loading="eager" fetchpriority="high" />
+        </div>
+      </section>
+
+      <div class="overflow-hidden border-y border-base-300 bg-base-200 py-5" aria-hidden="true">
+        <div class="belt">
+          {[0, 1].map(() => covers.map((c) => (
+            <Image src={c} width={112} height={112} densities={[1, 2]} alt="" class="mr-4 h-28 w-28 rounded-lg" />
+          )))}
+        </div>
+      </div>
+
+      <section id="features" class="mx-auto grid max-w-6xl gap-12 px-4 py-20 md:grid-cols-[1fr_1.5fr] md:py-28">
+        <div class="md:sticky md:top-28 md:self-start">
+          <h2 class="wide text-3xl md:text-4xl">The queue fills itself</h2>
+          <p class="mt-4 max-w-sm text-base-content/80">Play one song and leave it. What the app adds is marked “Suggested”, and anything you add yourself plays first.</p>
+          <div class="phone mt-8 max-w-[16rem]">
+            <Image src={phoneQueue} widths={[256, 512]} sizes="256px" alt="The queue on a phone, with the autoplay switch on and suggested songs below" />
+          </div>
+        </div>
+        <ul class="grid content-start gap-4 sm:grid-cols-2">
+          {features.map((f) => (
+            <li class="card border border-base-300 bg-base-200">
+              <div class="card-body">
+                <f.icon size={26} class="text-primary" aria-hidden="true" />
+                <h3 class="card-title mt-2">{f.name}</h3>
+                <p class="text-base text-base-content/80">{f.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="screens" class="border-y border-base-300 bg-base-200 py-20 md:py-28">
+        <div class="mx-auto max-w-6xl px-4">
+          <h2 class="wide text-3xl md:text-4xl">Same app, bigger screen</h2>
+          <p class="mt-4 max-w-lg text-base-content/80">On a computer you also get keyboard shortcuts and, if you turn it on, your current song in Discord.</p>
+          <div class="tabs tabs-box mt-8 justify-start bg-transparent p-0 shadow-none">
+            {screens.map((s, i) => (
+              <>
+                <input type="radio" name="screens" class="tab checked:bg-primary checked:text-primary-content" aria-label={s.name} checked={i === 0} />
+                <div class="tab-content mt-5">
+                  <Image src={s.img} widths={[640, 1100, 2200]} sizes="(min-width: 1152px) 1120px, (min-width: 640px) 100vw, 200vw" alt={s.alt} class:list={['h-auto w-full rounded-box border border-base-300 max-sm:aspect-[4/5] max-sm:object-cover', s.img === deskNow ? 'object-center' : 'object-left']} />
+                </div>
+              </>
+            ))}
+          </div>
+          <p class="mt-4 text-sm text-base-content/70">The songs and artists in these pictures are made up.</p>
+        </div>
+      </section>
+
+      <section id="download" class="mx-auto max-w-6xl px-4 py-20 md:py-28">
+        <h2 class="wide text-3xl md:text-4xl">Download</h2>
+        <ul class="mt-8 grid gap-4 md:grid-cols-2">
+          {downloads.map((d) => (
+            <li id={`for-${d.id}`} class="card border border-base-300 bg-base-200">
+              <div class="card-body gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 class="card-title">{d.name}</h3>
+                    <p class="text-base-content/70">{d.kind}</p>
+                  </div>
+                  <a class="btn btn-primary" href={d.file} aria-label={`Download for ${d.name}`}>Download</a>
+                </div>
+                <p class="grow-0 text-base">{d.needs}</p>
+                <ol class="list-decimal space-y-1 pl-5 text-base text-base-content/80">
+                  {d.steps.map((s) => <li>{s}</li>)}
+                </ol>
+                {d.more.length > 0 && (
+                  <p class="flex grow-0 flex-wrap gap-x-5 gap-y-1">
+                    {d.more.map((m) => <a class="link text-primary" href={m.file}>{m.name}</a>)}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-6 text-base-content/80">Every version and its files are on the <a class="link text-primary" href={`${repo}/releases`}>releases page</a>.</p>
+      </section>
+
+      <section id="faq" class="mx-auto grid max-w-6xl gap-8 px-4 pb-24 md:grid-cols-[1fr_1.5fr]">
+        <h2 class="wide text-3xl md:text-4xl">Questions</h2>
+        <div class="border-t border-base-300">
+          {faq.map((f) => (
+            <details class="collapse collapse-plus rounded-none border-b border-base-300">
+              <summary class="collapse-title pl-0 pr-12 font-semibold">{f.q}</summary>
+              <div class="collapse-content px-0 text-base-content/80"><p class="max-w-prose">{f.a}</p></div>
+            </details>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-base-300 bg-base-200">
+      <div class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 text-sm text-base-content/75 md:flex-row md:justify-between">
+        <p class="max-w-xl">404 Tunes is for personal use. Playing YouTube audio outside YouTube’s own player goes against its terms of service, so use it at your own risk. Not affiliated with YouTube or Google.</p>
+        <p class="flex gap-5">
+          <a class="link" href={repo}>GitHub</a>
+          <a class="link" href={`${repo}/issues`}>Report a problem</a>
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      import { downloads } from '../downloads';
+      // Offer the right file for this device. Without JavaScript the button leads to the list of downloads.
+      const ua = navigator.userAgent;
+      const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPads say they are Macs
+      const note = document.getElementById('get-note')!;
+      const id = /iPhone|iPad|iPod/.test(ua) || touchMac ? 'ios'
+        : /Android/.test(ua) ? 'android'
+        : /Windows/.test(ua) ? 'windows'
+        : /Macintosh/.test(ua) ? 'macos'
+        : /Linux|X11/.test(ua) && !/CrOS/.test(ua) ? 'linux' : '';
+      const d = downloads.find((x) => x.id === id);
+      if (id === 'ios') {
+        note.textContent = 'There’s no iPhone or iPad version. It runs on Android, Windows, macOS and Linux.';
+      } else if (d) {
+        const get = document.getElementById('get') as HTMLAnchorElement;
+        get.href = d.file;
+        get.querySelector('span')!.textContent = `Download for ${d.name}`;
+        document.getElementById('others')!.hidden = false;
+        note.textContent = `${d.kind}. ${d.needs}`;
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: false;
+}
+@plugin "daisyui/theme" {
+  name: "tunes";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #0b0a10;
+  --color-base-200: #141318;
+  --color-base-300: #24222c;
+  --color-base-content: #e9e6f0;
+  --color-primary: #cdbdff;
+  --color-primary-content: #2b1d57;
+  --color-secondary: #a9a6b8;
+  --color-secondary-content: #141318;
+  --color-accent: #7c4dff;
+  --color-accent-content: #ffffff;
+  --color-neutral: #24222c;
+  --color-neutral-content: #e9e6f0;
+  --color-info: #8fc7ff;
+  --color-info-content: #0b1a2b;
+  --color-success: #8fe0b0;
+  --color-success-content: #0b2416;
+  --color-warning: #ffd08a;
+  --color-warning-content: #2b1c05;
+  --color-error: #ffb4ab;
+  --color-error-content: #3a0a06;
+  --radius-selector: 2rem;
+  --radius-field: 2rem;
+  --radius-box: 1rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+section { scroll-margin-top: 5rem; }
+
+.wide { font-stretch: 125%; font-weight: 700; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance; }
+
+/* The logo's trick, in type: one band of the letters is cut out and put back slightly to the right. */
+.slice { position: relative; display: inline-block; white-space: nowrap; }
+.slice > span { clip-path: polygon(-5% -10%, 105% -10%, 105% 42%, -5% 42%, -5% 65%, 105% 65%, 105% 120%, -5% 120%); display: inline-block; }
+.slice::after {
+  content: attr(data-t) / "";
+  position: absolute; inset: 0;
+  clip-path: polygon(-5% 43%, 110% 43%, 110% 64%, -5% 64%);
+  translate: 0.13em 0;
+  text-shadow: 0.035em 0 0 var(--color-accent);
+  animation: slip 900ms steps(5) 1;
+}
+@keyframes slip { from { translate: -0.5em 0; } 40% { translate: 0.34em 0; } 70% { translate: -0.06em 0; } }
+
+/* A queue with no end: the row is there twice and moves by exactly one copy. */
+.belt { display: flex; width: max-content; animation: belt 70s linear infinite; }
+.belt:hover { animation-play-state: paused; }
+@keyframes belt { to { transform: translateX(-50%); } }
+
+.phone { border: 1px solid #3a3745; border-radius: 2.9rem; padding: 0.6rem; background: #1b1922; }
+.phone img { border-radius: 2.35rem; display: block; width: 100%; height: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .belt, .slice::after { animation: none; }
+}
