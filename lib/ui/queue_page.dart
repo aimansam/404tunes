@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../player/queue_model.dart';
 import 'widgets.dart';
 
 class QueuePage extends StatelessWidget {
@@ -18,13 +19,42 @@ class QueuePage extends StatelessWidget {
           }
           return Column(children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 4, 0),
               child: Row(children: [
-                Text('${items.length} in queue', style: Theme.of(context).textTheme.titleMedium),
-                const Spacer(),
-                TextButton(onPressed: app.player.clearUpcoming, child: const Text('Clear upcoming')),
-                TextButton(onPressed: app.player.clearQueue, child: const Text('Clear all')),
+                Expanded(
+                  child: Text('${items.length} in queue',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),
+                ),
+                Flexible(
+                  flex: 2,
+                  child: TextButton.icon(
+                    onPressed: () => addToPlaylistDialog(context, app, items.map((e) => e.track).toList()),
+                    icon: const Icon(Icons.playlist_add),
+                    label: const Text('Save as playlist', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+                PopupMenuButton<VoidCallback>(
+                  tooltip: 'Clear',
+                  onSelected: (clear) => clear(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: app.player.clearUpcoming, child: const Text('Clear upcoming')),
+                    PopupMenuItem(value: app.player.clearQueue, child: const Text('Clear all')),
+                  ],
+                ),
               ]),
+            ),
+            SwitchListTile(
+              dense: true,
+              title: const Text('Autoplay similar songs'),
+              subtitle: Text(!app.player.endless
+                  ? 'Off: the music stops after the last song'
+                  : q.repeat != Repeat.off
+                      ? 'Paused while repeat is on'
+                      : app.player.findingSimilar
+                          ? 'Finding similar songs…'
+                          : 'The music keeps going when the queue runs out'),
+              value: app.player.endless,
+              onChanged: app.player.setEndless,
             ),
             Expanded(
               child: ReorderableListView.builder(
@@ -49,6 +79,7 @@ class QueuePage extends StatelessWidget {
                       track: it.track,
                       selected: isCurrent,
                       showMenu: false,
+                      note: it.suggested ? 'Suggested' : null,
                       onTap: () => app.player.jumpTo(i),
                       trailing: SizedBox(
                         width: 56,

@@ -14,6 +14,9 @@ class AppSettings extends ChangeNotifier {
   String? get cookiesPath => _prefs.getString('cookiesPath');
   int? get lastProfileId => _prefs.getInt('lastProfileId');
 
+  /// Keep adding similar songs when the queue runs low.
+  bool get autoplay => _prefs.getBool('autoplay') ?? true;
+
   /// Discord Rich Presence (desktop). Off unless the user turns it on.
   bool get discordEnabled => _prefs.getBool('discordEnabled') ?? false;
 
@@ -39,6 +42,11 @@ class AppSettings extends ChangeNotifier {
 
   Future<void> setCacheMaxMb(int v) async {
     await _prefs.setInt('cacheMaxMb', v);
+    notifyListeners();
+  }
+
+  Future<void> setAutoplay(bool v) async {
+    await _prefs.setBool('autoplay', v);
     notifyListeners();
   }
 

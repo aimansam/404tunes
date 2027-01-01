@@ -65,6 +65,14 @@ void main() {
       expect(p.items, isNotEmpty);
     }, timeout: const Timeout(Duration(minutes: 3)));
 
+    test('a mix gives many similar songs, and the next one leads to new songs', () async {
+      final first = await yt.mix('dQw4w9WgXcQ');
+      expect(first.length, greaterThan(15));
+      final second = await yt.mix(first.last.id);
+      final known = first.map((t) => t.id).toSet();
+      expect(second.where((t) => !known.contains(t.id)).length, greaterThan(5));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
     test('download writes an audio file', () async {
       final dir = Directory.systemTemp.createTempSync('tunes_dl');
       try {

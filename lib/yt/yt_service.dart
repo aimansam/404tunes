@@ -18,6 +18,9 @@ abstract class YtService {
 
   Future<PlaylistContents> playlist(String listId);
 
+  /// Songs similar to [videoId]: YouTube's automatic "mix" for it. Empty when YouTube has none.
+  Future<List<Track>> mix(String videoId);
+
   /// Direct audio URL + headers. [fresh] bypasses the cache (use after an HTTP 403).
   Future<ResolvedStream> resolve(String videoId, {bool fresh = false});
 

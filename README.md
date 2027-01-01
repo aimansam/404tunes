@@ -37,7 +37,8 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 - **Search** songs and playlists, then play, seek, shuffle and repeat
 - **Volume** slider in the app, with fine control at the quiet end
 - **Queue** you can reorder, with *play next* and *add to queue*; it is saved and restored
-- **Playlists** per profile: build your own from search, or save a YouTube playlist
+- **Endless music**: *autoplay* adds similar songs when the queue runs low (switch it off on the Queue page), and *Start radio* turns any song into a station
+- **Playlists** per profile: build your own from search, save the queue, or save a YouTube playlist
 - **Profiles** on one device: the first launch creates the **admin**, who adds other people, each with their own playlists and queue (no PIN or password)
 - **Offline cache** (optional, size limit, least-recently-used cleanup): cached songs play without internet
 - **Android**: media notification, lock-screen and headset controls, background playback
@@ -66,7 +67,7 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 ## Using it
 
 1. First launch: choose an admin name.
-2. **Search** songs or playlists and tap a song to play (playback continues through the results). The "…" menu adds to the queue or a playlist.
+2. **Search** songs or playlists and tap a song to play (playback continues through the results). The "…" menu starts a radio, or adds to the queue or a playlist. When the queue runs out, similar songs follow.
 3. **Settings → Manage profiles** (admin) to add people. Tap a name to use that profile.
 4. **Settings → Offline cache** to keep played songs on the device.
 

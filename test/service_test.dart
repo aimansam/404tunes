@@ -48,6 +48,7 @@ class FakeBackend implements YtBackend {
     }
     if (url.contains('/results?')) return fixtureText('playlist_search.json');
     if (url.contains('/playlist?')) return fixtureText('playlist.json');
+    if (url.contains('&list=RD')) return fixtureText('search.json'); // a mix has the same shape as search results
     if (url.contains('/watch?')) {
       if (args.contains('-o')) return '${args[args.indexOf('-o') + 1].replaceAll('%(ext)s', 'webm')}\n';
       return fixtureText('resolve.json');
@@ -107,6 +108,16 @@ void main() {
     expect(be.calls.length, 2);
     await yt.search('lo-fi'); // the better answer is what got cached
     expect(be.calls, hasLength(2));
+  });
+
+  test('mix asks for the song\'s own mix, a limited number of songs, and is cached', () async {
+    final m = await yt.mix('dQw4w9WgXcQ');
+    expect(m, isNotEmpty);
+    expect(be.calls.single, containsAll(['--flat-playlist', '--playlist-end']));
+    expect(be.calls.single.last, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ');
+    await yt.mix('dQw4w9WgXcQ');
+    expect(be.calls, hasLength(1));
+    await expectLater(yt.mix('--exec calc'), throwsA(isA<YtException>()));
   });
 
   test('empty search does nothing', () async {

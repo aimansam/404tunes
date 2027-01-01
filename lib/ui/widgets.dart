@@ -47,9 +47,16 @@ class Artwork extends StatelessWidget {
   }
 }
 
-enum TrackAction { playNext, addToQueue, addToPlaylist }
+enum TrackAction { startRadio, playNext, addToQueue, addToPlaylist }
 
-/// One song row with a "..." menu (play next, add to queue, add to playlist).
+/// Plays an endless station of songs like [t].
+Future<void> startRadio(BuildContext context, AppState app, Track t) async {
+  showSnack(context, 'Starting a radio from this song…');
+  final found = await app.player.startRadio(t);
+  if (!found && context.mounted) showSnack(context, "Couldn't find similar songs");
+}
+
+/// One song row with a "..." menu (start radio, play next, add to queue, add to playlist).
 class TrackTile extends StatelessWidget {
   const TrackTile({
     super.key,
@@ -59,6 +66,7 @@ class TrackTile extends StatelessWidget {
     this.selected = false,
     this.trailing,
     this.showMenu = true,
+    this.note,
   });
 
   final AppState app;
@@ -68,6 +76,9 @@ class TrackTile extends StatelessWidget {
   final Widget? trailing;
   final bool showMenu;
 
+  /// Shown before the artist, e.g. "Suggested".
+  final String? note;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -76,7 +87,7 @@ class TrackTile extends StatelessWidget {
       title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
           style: selected ? TextStyle(color: scheme.primary, fontWeight: FontWeight.w600) : null),
       subtitle: Text(
-          [track.channel, fmtDuration(track.duration)].where((s) => s.isNotEmpty).join(' · '),
+          [note ?? '', track.channel, fmtDuration(track.duration)].where((s) => s.isNotEmpty).join(' · '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis),
       onTap: onTap,
@@ -86,6 +97,7 @@ class TrackTile extends StatelessWidget {
                   tooltip: 'More',
                   onSelected: (a) => _run(context, a),
                   itemBuilder: (_) => const [
+                    PopupMenuItem(value: TrackAction.startRadio, child: Text('Start radio')),
                     PopupMenuItem(value: TrackAction.playNext, child: Text('Play next')),
                     PopupMenuItem(value: TrackAction.addToQueue, child: Text('Add to queue')),
                     PopupMenuItem(value: TrackAction.addToPlaylist, child: Text('Add to playlist…')),
@@ -97,6 +109,8 @@ class TrackTile extends StatelessWidget {
 
   Future<void> _run(BuildContext context, TrackAction a) async {
     switch (a) {
+      case TrackAction.startRadio:
+        await startRadio(context, app, track);
       case TrackAction.playNext:
         app.player.playNext(track);
         showSnack(context, 'Playing next');

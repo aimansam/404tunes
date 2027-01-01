@@ -101,6 +101,12 @@ class NowPlayingPage extends StatelessWidget {
               actions: [
                 if (t != null)
                   IconButton(
+                    tooltip: 'Start radio',
+                    icon: const Icon(Icons.radio),
+                    onPressed: () => startRadio(context, app, t),
+                  ),
+                if (t != null)
+                  IconButton(
                     tooltip: 'Add to playlist',
                     icon: const Icon(Icons.playlist_add),
                     onPressed: () => addToPlaylistDialog(context, app, [t]),

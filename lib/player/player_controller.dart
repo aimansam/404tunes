@@ -11,6 +11,7 @@ import '../yt/models.dart';
 import '../yt/yt_service.dart';
 import 'cache_manager.dart';
 import 'queue_model.dart';
+import 'suggestions.dart';
 
 /// Plays the queue: resolves each song with yt-dlp (or finds it in the cache), feeds it to just_audio,
 /// gets the next song ready ahead of time, and saves the queue per profile.
@@ -44,6 +45,14 @@ class PlayerController extends ChangeNotifier {
   int _failures = 0;
   Timer? _saveTimer;
 
+  static const _lowWater = 2; // look for similar songs when this few are left
+  static const _heardLimit = 500;
+  final _heard = <Track>[]; // played since this profile was opened, so suggestions don't bring them back
+  int _epoch = 0; // bumps when the queue is replaced, so suggestions for the old one are thrown away
+  Future<void>? _fill; // the running search for similar songs
+  int _fillEpoch = -1;
+  bool _disposed = false;
+
   bool loading = false;
   String? error;
   /// The player's gain, 0 to 1.
@@ -71,6 +80,8 @@ class PlayerController extends ChangeNotifier {
   Future<void> attachProfile(int? profileId) async {
     await _flushSave();
     _gen++;
+    _epoch++;
+    _heard.clear();
     await player.stop();
     _prepared = false;
     queue.clear();
@@ -113,6 +124,7 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> playTracks(List<Track> tracks, {int start = 0}) async {
     if (tracks.isEmpty) return;
+    _epoch++;
     queue.setQueue(tracks, start: start);
     _changed();
     await _loadCurrent();
@@ -164,6 +176,7 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> clearQueue() async {
     _gen++;
+    _epoch++;
     queue.clear();
     _prepared = false;
     await player.stop();
@@ -173,6 +186,92 @@ class PlayerController extends ChangeNotifier {
   void clearUpcoming() {
     queue.clearUpcoming();
     _changed();
+  }
+
+  // ---------------------------------------------------------------- endless music
+
+  /// Does this queue keep going with similar songs?
+  bool get endless => settings.autoplay || queue.radio;
+
+  bool get findingSimilar => _fill != null && _fillEpoch == _epoch;
+
+  Future<void> setEndless(bool on) async {
+    await settings.setAutoplay(on);
+    if (!on) queue.radio = false;
+    _changed();
+    if (on && _prepared) await _topUp();
+  }
+
+  /// An endless station of songs like [t]. Returns false when YouTube has nothing similar (or can't be reached).
+  Future<bool> startRadio(Track t) async {
+    _epoch++;
+    final keepPlaying = _prepared && current?.id == t.id;
+    if (keepPlaying) {
+      queue.clearUpcoming();
+    } else {
+      queue.setQueue([t]);
+    }
+    queue.radio = true;
+    queue.repeat = Repeat.off; // repeating would keep the station from moving on
+    _changed();
+    final epoch = _epoch;
+    final search = _topUp();
+    if (!keepPlaying) {
+      unawaited(_loadCurrent());
+    } else if (!player.playing) {
+      unawaited(player.play());
+    }
+    await search;
+    return epoch != _epoch || queue.remaining > 0;
+  }
+
+  /// Adds similar songs when the queue is about to run out. Repeat wins: a repeating queue never runs out.
+  Future<void> _topUp() {
+    if (!endless || queue.repeat != Repeat.off || queue.isEmpty || queue.remaining > _lowWater) return Future.value();
+    if (findingSimilar) return _fill!;
+    _fillEpoch = _epoch;
+    late final Future<void> run;
+    run = _addSimilar(_epoch).whenComplete(() {
+      if (identical(_fill, run)) _fill = null;
+      if (!_disposed) notifyListeners();
+    });
+    _fill = run;
+    notifyListeners();
+    return run;
+  }
+
+  Future<void> _addSimilar(int epoch) async {
+    // The newest song first, so the music moves on. The others are for when that one leads nowhere new.
+    final items = queue.items.map((e) => e.track).toList();
+    final seeds = <String, Track>{};
+    for (final t in [items.last, queue.current!.track, ...(items.toList()..shuffle())]) {
+      if (seeds.length < 3) seeds.putIfAbsent(t.id, () => t);
+    }
+    final repeats = <Track>[];
+    for (final seed in seeds.values) {
+      final List<Track> mix;
+      try {
+        mix = await yt.mix(seed.id);
+      } catch (_) {
+        continue; // no mix for this song, or offline
+      }
+      if (_disposed || epoch != _epoch || !endless || queue.repeat != Repeat.off) return;
+      final inQueue = queue.items.map((e) => e.track);
+      final fresh = pickSuggestions(mix, known: [..._heard, ...inQueue], seed: seed);
+      if (fresh.isNotEmpty) return _addSuggested(fresh);
+      if (repeats.isEmpty) {
+        // Everything was heard already. If no seed has news, songs from a while ago are better than silence.
+        final all = inQueue.toList();
+        repeats.addAll(pickSuggestions(mix, known: all.skip(max(0, all.length - 20)), seed: seed));
+      }
+    }
+    if (repeats.isNotEmpty) _addSuggested(repeats);
+  }
+
+  void _addSuggested(List<Track> tracks) {
+    queue.addSuggested(tracks);
+    _changed();
+    _warmNext();
   }
 
   // ---------------------------------------------------------------- transport
@@ -197,7 +296,20 @@ class PlayerController extends ChangeNotifier {
   Future<void> pause() => player.pause();
 
   Future<void> next() async {
+    final problem = error;
+    if (queue.upNext == null && endless) {
+      // The queue ran out before similar songs were found: wait for them.
+      final gen = ++_gen;
+      loading = true;
+      error = null;
+      notifyListeners();
+      await _topUp().timeout(const Duration(seconds: 30), onTimeout: () {});
+      if (gen != _gen) return; // something else was started meanwhile
+      loading = false;
+    }
     if (!queue.next()) {
+      error = problem;
+      notifyListeners();
       await player.pause();
       await player.seek(Duration.zero);
       return;
@@ -232,6 +344,7 @@ class PlayerController extends ChangeNotifier {
     queue.repeat = Repeat
         .values[(queue.repeat.index + 1) % Repeat.values.length];
     _changed();
+    if (_prepared) unawaited(_topUp());
   }
 
   // ---------------------------------------------------------------- loading
@@ -285,7 +398,7 @@ class PlayerController extends ChangeNotifier {
       error = _describe(e);
       notifyListeners();
       // Skip a broken song, but not forever when everything fails (e.g. offline).
-      if (autoplay && ++_failures < 3 && queue.upNext != null) {
+      if (autoplay && ++_failures < 3 && (queue.upNext != null || findingSimilar)) {
         Timer(const Duration(seconds: 1), () {
           if (gen == _gen) next();
         });
@@ -294,15 +407,22 @@ class PlayerController extends ChangeNotifier {
   }
 
   void _afterStart(Track track) {
-    // Get the next song ready so it starts instantly.
+    _heard.add(track);
+    if (_heard.length > _heardLimit) _heard.removeAt(0);
+    unawaited(_topUp());
+    _warmNext();
+    if (settings.cacheEnabled) {
+      unawaited(cache.store(track.id, maxBytes: settings.cacheMaxBytes));
+    }
+  }
+
+  /// Get the next song ready so it starts instantly.
+  void _warmNext() {
     final up = queue.upNext;
     if (up != null) {
       cache.lookup(up.track.id).then((f) {
         if (f == null) yt.resolve(up.track.id).then((_) {}, onError: (_) {});
       });
-    }
-    if (settings.cacheEnabled) {
-      unawaited(cache.store(track.id, maxBytes: settings.cacheMaxBytes));
     }
   }
 
@@ -333,6 +453,7 @@ class PlayerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     for (final s in _subs) {
       s.cancel();
     }

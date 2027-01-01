@@ -40,6 +40,7 @@ class YtDlpService implements YtService {
   final _search = <String, _Cached<List<Track>>>{};
   final _plSearch = <String, _Cached<List<PlaylistResult>>>{};
   final _playlists = <String, _Cached<PlaylistContents>>{};
+  final _mixes = <String, _Cached<List<Track>>>{};
   final _streams = <String, ResolvedStream>{};
   final _inflight = <String, Future<ResolvedStream>>{};
 
@@ -113,6 +114,20 @@ class YtDlpService implements YtService {
         ['--flat-playlist', 'https://www.youtube.com/playlist?list=$listId']);
     final out = parsePlaylist(json);
     _playlists[listId] = _Cached(out, _now().add(_listTtl));
+    return out;
+  }
+
+  @override
+  Future<List<Track>> mix(String videoId) async {
+    if (!isVideoId(videoId)) throw YtException('bad video id');
+    final cached = _hit(_mixes, videoId);
+    if (cached != null) return cached;
+    // "RD<video id>" is the mix. It can only be opened from a watch page, not as /playlist?list=.
+    final out = parseSearch(await _json([
+      '--flat-playlist', '--yes-playlist', '--playlist-end', '50',
+      'https://www.youtube.com/watch?v=$videoId&list=RD$videoId',
+    ]));
+    _mixes[videoId] = _Cached(out, _now().add(_listTtl));
     return out;
   }
 

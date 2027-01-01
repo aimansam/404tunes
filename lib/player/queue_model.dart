@@ -6,9 +6,12 @@ enum Repeat { off, all, one }
 
 /// A track in the queue. [uid] makes duplicates (the same song added twice) distinguishable.
 class QueueItem {
-  const QueueItem(this.uid, this.track);
+  const QueueItem(this.uid, this.track, {this.suggested = false});
   final int uid;
   final Track track;
+
+  /// Added by autoplay or a radio, not picked by the user.
+  final bool suggested;
 }
 
 /// The play queue: one list plus a current position. No audio, no IO, so it is easy to test.
@@ -26,6 +29,12 @@ class QueueModel {
 
   bool get shuffle => _natural != null;
   Repeat repeat = Repeat.off;
+
+  /// This queue was started with "Start radio": it gets similar songs even when autoplay is off.
+  bool radio = false;
+
+  /// How many songs are left after the current one.
+  int get remaining => _items.isEmpty ? 0 : _items.length - 1 - _pos;
 
   List<QueueItem> get items => List.unmodifiable(_items);
   int get position => _pos;
@@ -45,18 +54,46 @@ class QueueModel {
   void setQueue(List<Track> tracks, {int start = 0, bool? shuffled}) {
     _items = tracks.map(_wrap).toList();
     _natural = null;
+    radio = false;
     _pos = _items.isEmpty ? -1 : start.clamp(0, _items.length - 1);
     if (shuffled ?? shuffle) _shuffleRest();
   }
 
+  /// Adds a song the user picked: after everything else they queued, but before suggestions still to come.
   void add(Track t) {
     final item = _wrap(t);
-    _items.add(item);
-    _natural?.add(item);
+    var at = _items.length;
+    final coming = <int>{};
+    while (at - 1 > _pos && _items[at - 1].suggested) {
+      coming.add(_items[--at].uid);
+    }
+    _items.insert(at, item);
+    final natural = _natural;
+    if (natural != null) {
+      var n = natural.length;
+      while (n > 0 && coming.contains(natural[n - 1].uid)) {
+        n--;
+      }
+      natural.insert(n, item);
+    }
     if (_pos < 0) _pos = 0;
   }
 
   void addAll(Iterable<Track> tracks) => tracks.forEach(add);
+
+  /// Adds songs the user didn't pick. So that an endless queue doesn't grow forever, suggestions that
+  /// were played more than [keepPlayed] songs ago are dropped.
+  void addSuggested(Iterable<Track> tracks, {int keepPlayed = 200}) {
+    for (final t in tracks) {
+      final item = QueueItem(_nextUid++, t, suggested: true);
+      _items.add(item);
+      _natural?.add(item);
+      if (_pos < 0) _pos = 0;
+    }
+    for (var i = _pos - keepPlayed - 1; i >= 0; i--) {
+      if (_items[i].suggested) removeAt(i);
+    }
+  }
 
   /// Insert right after the current song.
   void playNext(Track t) {
@@ -93,6 +130,7 @@ class QueueModel {
   void clear() {
     _items = [];
     _natural = null;
+    radio = false;
     _pos = -1;
   }
 
@@ -178,23 +216,27 @@ class QueueModel {
         'pos': _pos,
         'shuffle': shuffle,
         'repeat': repeat.name,
-        'tracks': _items.map((e) => e.track.toMap()).toList(),
+        'radio': radio,
+        'tracks': _items.map((e) => {...e.track.toMap(), if (e.suggested) 'suggested': true}).toList(),
       };
 
   /// Restores a saved queue. A saved shuffled order is kept as is (the original order is not saved).
   void restore(Map<String, dynamic> json) {
     final raw = json['tracks'];
-    final tracks = <Track>[];
+    final items = <QueueItem>[];
     if (raw is List) {
       for (final m in raw) {
         try {
-          if (m is Map) tracks.add(Track.fromMap(m.cast<String, Object?>()));
+          if (m is Map) {
+            items.add(QueueItem(_nextUid++, Track.fromMap(m.cast<String, Object?>()), suggested: m['suggested'] == true));
+          }
         } catch (_) {
           // skip an unreadable entry
         }
       }
     }
-    _items = tracks.map(_wrap).toList();
+    _items = items;
+    radio = json['radio'] == true;
     _natural = (json['shuffle'] == true) ? List.of(_items) : null;
     final p = json['pos'];
     final pos = p is num ? p.toInt() : 0;
