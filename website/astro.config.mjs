@@ -1,10 +1,9 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
-// Served from https://aimansam.github.io/404tunes/
+// GitHub Pages with a custom domain (set in the repository's Pages settings), so the site is at the root.
 export default defineConfig({
-  site: 'https://aimansam.github.io',
-  base: '/404tunes',
+  site: 'https://404tunes.aimansam.my',
   trailingSlash: 'always',
   vite: { plugins: [tailwindcss()] },
 });

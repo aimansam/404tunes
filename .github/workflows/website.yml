@@ -1,6 +1,6 @@
 name: Website
 
-# Publishes website/ to https://aimansam.github.io/404tunes/
+# Publishes website/ to https://404tunes.aimansam.my/
 on:
   push:
     branches: [main]

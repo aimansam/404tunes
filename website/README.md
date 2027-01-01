@@ -4,7 +4,7 @@ One static page: Astro, Tailwind CSS and daisyUI.
 
 ```bash
 npm install
-npm run dev        # http://localhost:4321/404tunes/
+npm run dev        # http://localhost:4321/
 npm run build      # dist/
 ```
 
