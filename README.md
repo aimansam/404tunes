@@ -7,6 +7,8 @@
 **A music player for Android and desktop that streams from YouTube with yt-dlp.**<br>
 Everything runs inside the app. No server, no account, no ads.
 
+**[Website](https://aimansam.github.io/404tunes/)** · **[Download](https://github.com/aimansam/404tunes/releases/latest)**
+
 [![Release](https://img.shields.io/github/v/release/aimansam/404tunes?style=flat-square&color=8a7bff)](https://github.com/aimansam/404tunes/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/aimansam/404tunes/total?style=flat-square&color=8a7bff)](https://github.com/aimansam/404tunes/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/aimansam/404tunes/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/aimansam/404tunes/actions/workflows/ci.yml)
