@@ -279,6 +279,18 @@ void main() {
       expect(audio.playing, isTrue);
     });
 
+    testWidgets('on a wide window the save button and menu sit at the right edge', (tester) async {
+      tester.view.physicalSize = const Size(1812, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      c.queue.setQueue([t('a')]);
+      final app = AppState(profiles: ProfilesRepo(db), playlists: PlaylistsRepo(db), player: c, settings: settings, yt: yt);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: QueuePage(app: app))));
+      final menu = tester.getRect(find.byTooltip('Clear'));
+      expect(menu.right, greaterThan(1800));
+      expect(menu.left - tester.getRect(find.text('Save as playlist')).right, lessThan(40));
+    });
+
     testWidgets('queue page on a small phone', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
