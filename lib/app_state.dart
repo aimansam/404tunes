@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'data/history_repo.dart';
 import 'data/playlists_repo.dart';
 import 'data/profiles_repo.dart';
 import 'player/player_controller.dart';
@@ -20,10 +21,13 @@ class AppState extends ChangeNotifier {
     required this.yt,
     this.presence,
     this.updates,
-  });
+  }) : history = HistoryRepo(profiles.db) {
+    player.onListened = history.record;
+  }
 
   final ProfilesRepo profiles;
   final PlaylistsRepo playlists;
+  final HistoryRepo history;
   final PlayerController player;
   final AppSettings settings;
   final YtService yt;

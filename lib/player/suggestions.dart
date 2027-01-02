@@ -30,3 +30,24 @@ List<Track> pickSuggestions(List<Track> mix, {required Iterable<Track> known, re
   }
   return out;
 }
+
+/// The title without "(Official Video)" and the like.
+String shortTitle(Track t) {
+  final s = t.title.replaceAll(_brackets, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return s.isEmpty ? t.title : s;
+}
+
+/// Songs to base mixes on, from [favourites] (best first): no song twice, and a different artist each time
+/// before any artist comes back.
+List<Track> pickSeeds(List<Track> favourites, {required int limit}) {
+  final songs = <String, Track>{};
+  for (final t in favourites) {
+    songs.putIfAbsent(songKey(t), () => t);
+  }
+  final artists = <String>{};
+  final first = <Track>[], rest = <Track>[];
+  for (final t in songs.values) {
+    (t.channel.isEmpty || artists.add(t.channel.toLowerCase()) ? first : rest).add(t);
+  }
+  return [...first, ...rest].take(limit).toList();
+}

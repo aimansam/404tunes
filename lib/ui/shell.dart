@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../player/cache_manager.dart';
+import 'for_you_page.dart';
 import 'now_playing.dart';
 import 'playlists_page.dart';
 import 'queue_page.dart';
@@ -28,6 +29,7 @@ class _ShellState extends State<Shell> {
 
   static const _dest = [
     (Icons.search, 'Search'),
+    (Icons.auto_awesome, 'For you'),
     (Icons.queue_music, 'Playlists'),
     (Icons.format_list_numbered, 'Queue'),
     (Icons.settings, 'Settings'),
@@ -38,6 +40,7 @@ class _ShellState extends State<Shell> {
     final app = widget.app;
     final pages = [
       SearchPage(app: app),
+      ForYouPage(key: ValueKey('fy-${app.me!.id}'), app: app, active: _index == 1),
       PlaylistsPage(key: ValueKey('pl-${app.me!.id}'), app: app),
       QueuePage(app: app),
       SettingsPage(app: app, cache: widget.cache),

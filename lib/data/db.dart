@@ -20,7 +20,8 @@ Future<Database> openAppDb({String? path}) async {
   return openDatabase(path,
       version: _options.version,
       onConfigure: _options.onConfigure,
-      onCreate: _options.onCreate);
+      onCreate: _options.onCreate,
+      onUpgrade: _options.onUpgrade);
 }
 
 /// In-memory database for tests.
@@ -29,8 +30,24 @@ Future<Database> openMemoryDb() {
   return databaseFactoryFfi.openDatabase(inMemoryDatabasePath, options: _options);
 }
 
+/// Version 2 (app 0.3.9).
+Future<void> _createHistory(Database db) => db.execute('''
+      CREATE TABLE play_history (
+        profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+        video_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        channel TEXT NOT NULL DEFAULT '',
+        duration INTEGER,
+        plays INTEGER NOT NULL,
+        last_played INTEGER NOT NULL,
+        PRIMARY KEY (profile_id, video_id)
+      )''');
+
 final _options = OpenDatabaseOptions(
-  version: 1,
+  version: 2,
+  onUpgrade: (db, from, _) async {
+    if (from < 2) await _createHistory(db);
+  },
   onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
   onCreate: (db, _) async {
     await db.execute('''
@@ -69,5 +86,6 @@ final _options = OpenDatabaseOptions(
         value TEXT NOT NULL,
         PRIMARY KEY (profile_id, key)
       )''');
+    await _createHistory(db);
   },
 );

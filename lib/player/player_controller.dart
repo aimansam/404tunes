@@ -27,6 +27,7 @@ class PlayerController extends ChangeNotifier {
       if (s == ProcessingState.completed) _onCompleted();
     }));
     _subs.add(this.player.playbackEventStream.listen((_) {}, onError: _onPlayerError));
+    _subs.add(this.player.positionStream.listen(_onPosition));
     _subs.add(this.player.playingStream.listen((_) => notifyListeners()));
   }
 
@@ -52,6 +53,10 @@ class PlayerController extends ChangeNotifier {
   Future<void>? _fill; // the running search for similar songs
   int _fillEpoch = -1;
   bool _disposed = false;
+
+  /// Called once per play when a song was really listened to, not just skipped past.
+  Future<void> Function(int profileId, Track track)? onListened;
+  bool _listened = false;
 
   bool loading = false;
   String? error;
@@ -374,6 +379,7 @@ class PlayerController extends ChangeNotifier {
     loading = true;
     error = null;
     _prepared = false;
+    if (!fresh) _listened = false; // "fresh" is a second try at the same song
     _recovered = fresh;
     notifyListeners();
     try {
@@ -433,8 +439,19 @@ class PlayerController extends ChangeNotifier {
     await _loadCurrent(fresh: true, resumeAt: player.position, autoplay: true);
   }
 
+  void _onPosition(Duration position) {
+    final t = current;
+    final id = _profileId;
+    if (_listened || !_prepared || t == null || id == null || onListened == null) return;
+    final half = Duration(milliseconds: (t.duration ?? 60) * 500);
+    if (position < (half < const Duration(seconds: 30) ? half : const Duration(seconds: 30))) return;
+    _listened = true;
+    unawaited(onListened!(id, t).catchError((_) {})); // history must never disturb playback
+  }
+
   Future<void> _onCompleted() async {
     if (queue.repeat == Repeat.one) {
+      _listened = false;
       await player.seek(Duration.zero);
       unawaited(player.play());
       return;

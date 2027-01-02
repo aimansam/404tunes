@@ -40,6 +40,7 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 - **Volume** slider in the app, with fine control at the quiet end
 - **Queue** you can reorder, with *play next* and *add to queue*; it is saved and restored
 - **Endless music**: *autoplay* adds similar songs when the queue runs low (switch it off on the Queue page), and *Start radio* turns any song into a station
+- **For you**: mixes, new songs and recently played, based on what you listen to. The history stays on your device, and you can clear it
 - **Playlists** per profile: build your own from search, save the queue, or save a YouTube playlist
 - **Profiles** on one device: the first launch creates the **admin**, who adds other people, each with their own playlists and queue (no PIN or password)
 - **Offline cache** (optional, size limit, least-recently-used cleanup): cached songs play without internet

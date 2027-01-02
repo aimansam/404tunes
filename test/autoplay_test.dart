@@ -40,6 +40,9 @@ class FakeYt implements YtService {
   }
 
   @override
+  Future<String> version() async => '2027.01.01';
+
+  @override
   Future<ResolvedStream> resolve(String id, {bool fresh = false}) async => ResolvedStream(
       track: t(id), url: 'https://example.com/$id', headers: const {}, expiresAt: DateTime(2100), availableAt: null);
 
@@ -49,10 +52,15 @@ class FakeYt implements YtService {
 
 class FakePlayer implements AudioPlayer {
   final states = StreamController<ProcessingState>.broadcast();
+  final positions = StreamController<Duration>.broadcast();
+  @override
+  Stream<Duration> get positionStream => positions.stream;
   @override
   bool playing = false;
   @override
   Duration position = Duration.zero;
+  @override
+  Duration? duration;
   @override
   Stream<ProcessingState> get processingStateStream => states.stream;
   @override

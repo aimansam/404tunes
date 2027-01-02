@@ -50,7 +50,7 @@ class _Yt implements YtService {
   @override
   Future<List<Track>> search(String q) async => tracks;
   @override
-  Future<List<Track>> mix(String id) async => const [];
+  Future<List<Track>> mix(String id) async => tracks;
   @override
   Future<String> version() async => '2027.01.01';
   @override
@@ -141,6 +141,8 @@ void main() {
       final out = File(p.join('website/src/assets/shots', '$name.png'))..createSync(recursive: true);
       out.writeAsBytesSync(png!.buffer.asUint8List());
       await tester.pumpWidget(const SizedBox());
+      await player.saveNow();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       player.dispose();
       await db.close();
     });
@@ -169,6 +171,14 @@ void main() {
           await t.pumpWidget(frame(shell));
           await t.pump();
           await t.tap(find.text('Queue'));
+        }));
+    testWidgets('$kind for you', (t) => run(t, '$kind-for-you', size, (app, shell) async {
+          for (final (i, s) in tracks.take(7).indexed) {
+            await app.history.record(app.me!.id, s, at: DateTime.now().subtract(Duration(minutes: i)));
+          }
+          await t.pumpWidget(frame(shell));
+          await t.pump();
+          await t.tap(find.text('For you'));
         }));
     testWidgets('$kind playlist', (t) => run(t, '$kind-playlist', size, (app, shell) async {
           final id = await app.playlists.create(app.me!.id, 'Late night drive');
