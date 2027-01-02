@@ -17,7 +17,7 @@ Everything runs inside the app. No server, no account, no ads.
 
 <br>
 
-<img src="docs/demo.gif" width="760" alt="Demo: search a song, play it, open Now Playing, the queue and a playlist">
+<img src="docs/demo.gif" width="760" alt="Demo: the Search, For you, Now playing, Queue and Playlist pages">
 
 </div>
 
@@ -58,7 +58,9 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 | **Queue** | **Playlist** |
 | <img src="docs/queue.png" width="440" alt="Queue"> | <img src="docs/playlist.png" width="440" alt="A playlist"> |
 
-<img src="docs/phone.png" width="520" alt="The phone layout: search and now playing">
+<img src="docs/phone.png" width="520" alt="The phone layout: For you and Now playing">
+
+<sub>The songs and artists in these pictures are made up.</sub>
 
 </div>
 
@@ -71,8 +73,9 @@ Windows will show "Windows protected your PC" because the builds are not code-si
 
 1. First launch: choose an admin name.
 2. **Search** songs or playlists and tap a song to play (playback continues through the results). The "…" menu starts a radio, or adds to the queue or a playlist. When the queue runs out, similar songs follow.
-3. **Settings → Manage profiles** (admin) to add people. Tap a name to use that profile.
-4. **Settings → Offline cache** to keep played songs on the device.
+3. **For you** fills up as you listen: mixes based on your songs, suggestions, and what you played recently.
+4. **Settings → Manage profiles** (admin) to add people. Tap a name to use that profile.
+5. **Settings → Offline cache** to keep played songs on the device.
 
 ### "Confirm you're not a bot"
 
@@ -125,9 +128,9 @@ If you build the app yourself, Discord needs an application on its side, which g
 Flutter UI
  ├─ YtDlpService          search / playlist / resolve / download, caches, retries (shared Dart code)
  │    └─ YtBackend        desktop: runs the bundled yt-dlp binary    android: youtubedl-android (Python + yt-dlp) via a Kotlin plugin
- ├─ PlayerController      queue + just_audio (desktop: libmpv via media_kit; Android: ExoPlayer) + audio_service
+ ├─ PlayerController      queue + just_audio (desktop: libmpv via media_kit; Android: ExoPlayer) + audio_service; autoplay and radio
  ├─ PresenceService       Discord Rich Presence over Discord's local socket (desktop)
- ├─ SQLite                profiles, playlists, saved queue
+ ├─ SQLite                profiles, playlists, saved queue, play history
  └─ CacheManager          optional offline cache
 ```
 
@@ -141,6 +144,10 @@ Flutter UI
 4. The next song in the queue is looked up while the current one plays, so the next one starts instantly.
 
 (deno was tried as the runtime and rejected: deno 2.9.8 produced challenge answers that YouTube answered with HTTP 403, quickjs-ng's were accepted.)
+
+**Autoplay, radio and For you** (`lib/player/suggestions.dart`): similar songs come from YouTube's own mix for a song, read with yt-dlp. No account is needed; if you added a cookies file, it is used here too.
+Autoplay and radio skip what is already in the queue. For you picks the songs to start from out of the profile's play history, which holds the last 500 songs,
+is stored in the app's database and is never uploaded. YouTube does see which songs the mixes are requested for.
 
 ## Build from source
 
@@ -196,6 +203,8 @@ The tag (`vMAJOR.MINOR.PATCH`) becomes the app's version:
 git tag v1.2.3 && git push origin v1.2.3     # use the next version number
 ```
 
+Before tagging, add a `## 1.2.3 (date)` section to [CHANGELOG.md](CHANGELOG.md): it becomes the release notes, which the app also shows when it offers the update.
+
 A tag build refuses to run without the signing secrets, so debug-signed APKs can't be published by accident. Add them once under
 Settings → Secrets and variables → Actions, or with the `gh` CLI:
 
@@ -212,15 +221,22 @@ The Windows and macOS builds are unsigned: Windows SmartScreen and macOS Gatekee
 
 ```bash
 flutter analyze
-flutter test                                  # parsers (real yt-dlp output fixtures), queue, profiles/admin rules, playlists, service logic and errors, cache, updater, Discord client
+flutter test                                  # parsers (real yt-dlp output fixtures), queue, profiles/admin rules, playlists, autoplay and For you, volume, service logic and errors, cache, updater, Discord client
 SMOKE=1 flutter test test/smoke_test.dart     # the same code against real YouTube (needs internet and the fetched binaries)
+```
+
+The pictures in this README and on the website come from the app itself, with made-up songs. After a change to the look:
+
+```bash
+flutter test tool/screenshots/screenshots_test.dart   # website/src/assets/shots/
+python3 tool/screenshots/docs_images.py               # docs/, made from the website's (needs Pillow)
 ```
 
 ## Limits
 
 - No iOS: iOS apps can't run yt-dlp.
 - Live streams can't be played.
-- **Tested:** the Linux build end to end, and Windows with real playback and a real Discord client. **Not tested on real hardware:** the Android APK (it builds and its contents are verified, but no phone or emulator was available) and the macOS build (it builds in CI).
+- **Tested:** the Linux build end to end, and Windows with real playback and a real Discord client. **Android** problems found on a real phone were fixed in v0.3.4 and v0.3.5, but releases are not tested on a phone before they go out. The **macOS** build is not tested on real hardware (it builds in CI).
 - Discord Rich Presence on Linux and macOS was tested against a stand-in for Discord only.
 - Installing an update from inside the app was tested on Windows under Wine only, and not yet on Android.
 - The bot check fallback was tested against a simulated check only.

@@ -175,6 +175,8 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           else
+            # The version's section of CHANGELOG.md, followed by GitHub's link to the full list of changes.
+            bash tool/release_notes.sh "${GITHUB_REF_NAME#v}" > notes.md
             gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-              --title "404 Tunes $GITHUB_REF_NAME" --generate-notes
+              --title "404 Tunes $GITHUB_REF_NAME" --notes-file notes.md --generate-notes
           fi

@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in the app doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What you did, what happened, and what you expected. If there was an error message, copy its full text.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It is in Settings, under Updates.
+      placeholder: 0.3.9
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Android
+        - Windows (installer)
+        - Windows (portable zip)
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: System version and device
+      placeholder: Android 15, Pixel 8
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag a picture in here if you have one. Never attach your cookies.txt, because it gives access to your YouTube account.
